@@ -5,12 +5,12 @@
     <title>Masuk · Omah Visual Kamera ERP</title>
     @vite(['resources/css/app.css'])
 </head>
-<body class="min-h-screen bg-black flex items-center justify-center p-4">
-<form method="POST" action="/login" class="card card-body w-full max-w-sm space-y-4">
+<body class="min-h-screen bg-canvas flex items-center justify-center p-4">
+<form method="POST" action="/login" class="card w-full max-w-sm space-y-4 p-8">
     @csrf
-    <div>
-        <div class="text-xl font-bold">Omah Visual Kamera ERP</div>
-        <div class="text-sm text-slate-500">Pembukuan, aset & rental</div>
+    <div class="text-center">
+        <div class="text-2xl font-semibold tracking-tight">Omah Visual Kamera ERP</div>
+        <div class="text-sm text-slate-500 mt-1">Pembukuan, aset & rental</div>
     </div>
     @include('partials.flash')
     <div><label class="label">Email</label><input name="email" type="email" value="{{ old('email') }}" class="input" required autofocus></div>

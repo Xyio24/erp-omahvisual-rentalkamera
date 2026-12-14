@@ -30,12 +30,12 @@
             <div class="min-h-28 border-b border-r border-slate-100 p-1.5 {{ $date->isToday() ? 'bg-slate-100' : '' }}">
                 <div class="flex justify-between items-center">
                     <span class="text-xs {{ $date->isToday() ? 'font-bold' : 'text-slate-500' }}">{{ $d }}</span>
-                    <a href="{{ route('marketing.contents.create', ['date' => $date->toDateString()]) }}" class="text-xs text-slate-400 hover:text-black" title="Tambah konten">+</a>
+                    <a href="{{ route('marketing.contents.create', ['date' => $date->toDateString()]) }}" class="text-xs text-slate-400 hover:text-brand-600" title="Tambah konten">+</a>
                 </div>
                 @foreach ($byDay[$d] ?? [] as $c)
-                    <a href="{{ route('marketing.contents.edit', $c) }}" class="block mt-1 rounded border border-slate-200 px-1.5 py-1 text-[11px] leading-tight hover:border-black {{ $c->status === 'terbit' ? 'bg-black text-white border-black' : 'bg-white' }} {{ $c->status === 'batal' ? 'line-through opacity-50' : '' }}">
+                    <a href="{{ route('marketing.contents.edit', $c) }}" class="block mt-1 rounded border border-slate-200 px-1.5 py-1 text-[11px] leading-tight hover:border-brand-500 {{ $c->status === 'terbit' ? 'bg-brand-600 text-white border-brand-600' : 'bg-white' }} {{ $c->status === 'batal' ? 'line-through opacity-50' : '' }}">
                         <div class="font-medium truncate">{{ $c->title }}</div>
-                        <div class="{{ $c->status === 'terbit' ? 'text-slate-300' : 'text-slate-500' }}">{{ $P[$c->platform] }} · {{ \App\Models\Content::STATUSES[$c->status] }}</div>
+                        <div class="{{ $c->status === 'terbit' ? 'text-white/75' : 'text-slate-500' }}">{{ $P[$c->platform] }} · {{ \App\Models\Content::STATUSES[$c->status] }}</div>
                     </a>
                 @endforeach
             </div>

@@ -7,7 +7,7 @@
     <title>{{ $title ?? 'Dashboard' }} · {{ config('erp.company.name') }} ERP</title>
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
-<body class="bg-slate-100 text-ink antialiased">
+<body class="bg-canvas text-ink antialiased">
 @php
     $u = auth()->user();
     $nav = [
@@ -65,10 +65,10 @@
     ];
 @endphp
 <div class="flex min-h-screen">
-    <aside class="no-print w-60 shrink-0 bg-black text-slate-200 flex flex-col sticky top-0 h-screen">
-        <div class="px-5 py-4 border-b border-white/10">
-            <div class="text-white font-bold leading-tight">Omah Visual Kamera</div>
-            <div class="text-xs text-slate-400">ERP Pembukuan & Rental</div>
+    <aside class="no-print w-60 shrink-0 bg-white/60 backdrop-blur-2xl border-r border-black/[0.06] flex flex-col sticky top-0 h-screen">
+        <div class="px-5 pt-5 pb-3">
+            <div class="text-ink text-[15px] font-semibold tracking-tight leading-tight">Omah Visual Kamera</div>
+            <div class="text-xs text-slate-500">ERP Pembukuan & Rental</div>
         </div>
         <nav class="flex-1 overflow-y-auto px-2 pb-4">
             @foreach ($nav as [$head, $items])
@@ -81,19 +81,22 @@
                 @endif
             @endforeach
         </nav>
-        <div class="border-t border-white/10 px-4 py-3 text-xs">
-            <div class="text-white font-medium">{{ $u->name }}</div>
-            <div class="text-slate-400 mb-2">{{ $u->role_label }}</div>
-            <form method="POST" action="{{ route('logout') }}">@csrf<button class="text-slate-300 hover:text-white underline">Keluar</button></form>
+        <div class="border-t border-black/[0.06] px-4 py-3 text-xs flex items-center gap-2.5">
+            <div class="size-8 shrink-0 rounded-full bg-gradient-to-b from-slate-400 to-slate-500 text-white flex items-center justify-center text-[13px] font-semibold">{{ mb_strtoupper(mb_substr($u->name, 0, 1)) }}</div>
+            <div class="min-w-0 flex-1">
+                <div class="text-ink font-medium truncate">{{ $u->name }}</div>
+                <div class="text-slate-500 truncate">{{ $u->role_label }}</div>
+            </div>
+            <form method="POST" action="{{ route('logout') }}">@csrf<button class="text-brand-600 hover:underline">Keluar</button></form>
         </div>
     </aside>
 
     <main class="flex-1 min-w-0">
-        <header class="no-print bg-white border-b border-slate-200 px-6 py-3 flex items-center justify-between gap-4">
-            <h1 class="text-lg font-semibold">{{ $title ?? '' }}</h1>
+        <header class="no-print sticky top-0 z-30 bg-canvas/75 backdrop-blur-2xl border-b border-black/[0.06] px-8 py-3.5 flex items-center justify-between gap-4">
+            <h1 class="text-[22px] font-semibold tracking-tight">{{ $title ?? '' }}</h1>
             <div class="flex items-center gap-2">@yield('actions')</div>
         </header>
-        <div class="p-6 space-y-4">
+        <div class="px-8 py-6 space-y-5">
             @include('partials.flash')
             @yield('content')
         </div>
