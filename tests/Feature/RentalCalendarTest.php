@@ -437,18 +437,44 @@ class RentalCalendarTest extends TestCase
         $this->get(route('rentals.index'))->assertOk()->assertSee(route('rental-calendar'), false);
     }
 
-    public function test_only_cashier_accountant_and_owner_can_open_it(): void
+    public function test_cashier_accountant_owner_and_inventory_pic_can_open_it(): void
     {
         $this->get(route('rental-calendar'))->assertOk(); // owner
-        foreach (['akuntan' => 200, 'kasir' => 200, 'pic' => 403, 'marketing' => 403, 'ga' => 403] as $role => $code) {
+        foreach (['akuntan' => 200, 'kasir' => 200, 'pic' => 200, 'marketing' => 403, 'ga' => 403] as $role => $code) {
             $user = User::create(['name' => ucfirst($role), 'email' => "$role-cal@x.test", 'password' => 'secret123', 'role' => $role]);
             $this->actingAs($user)->get(route('rental-calendar'))->assertStatus($code);
             // menu hanya tampil bagi yang boleh membuka
             $page = $this->actingAs($user)->followingRedirects()->get(route('dashboard'))->assertOk();
             $code === 200 ? $page->assertSee(route('rental-calendar'), false) : $page->assertDontSee(route('rental-calendar'), false);
         }
+        // pengguna nonaktif tidak sekadar ditolak, tetapi dikeluarkan dari sesinya
         $off = User::create(['name' => 'Kasir Nonaktif', 'email' => 'kasir-off-cal@x.test', 'password' => 'secret123', 'role' => 'kasir', 'is_active' => false]);
-        $this->actingAs($off)->get(route('rental-calendar'))->assertForbidden();
+        $this->actingAs($off)->get(route('rental-calendar'))->assertRedirect(route('login'));
+        $this->assertGuest();
+    }
+
+    public function test_inventory_pic_sees_the_schedule_but_no_invoice_links(): void
+    {
+        $pic = User::create(['name' => 'PIC Gudang', 'email' => 'pic-view@x.test', 'password' => 'secret123', 'role' => 'pic']);
+        $res = $this->actingAs($pic)->get(route('rental-calendar', ['start' => '2026-12-14']));
+        $res->assertOk()->assertSee('T-001')->assertSee('Budi Fiktif')->assertSee('T-005')->assertSee('TELAT')
+            ->assertSee('Bentrok jadwal (2)')->assertSee('T-003')->assertSee('T-004')
+            ->assertSee(route('units.show', $this->u['CAM-01']), false)          // halaman unit memang hak PIC
+            ->assertDontSee('+ Invoice Baru')->assertDontSee(route('rentals.create'), false)
+            ->assertDontSee('href="'.route('rentals.index').'"', false);         // menu Invoice Sewa tidak tampil
+        $html = $res->getContent();
+        $this->assertDoesNotMatchRegularExpression('#/rentals/\d#', $html, 'PIC tidak boleh diberi tautan ke detail invoice');
+        $this->assertDoesNotMatchRegularExpression('#<a\b[^>]*\bclass="badge-#', $html);
+        $this->assertSame(4, preg_match_all('#<div\b[^>]*\bclass="badge-red"#', $html), 'keempat chip BENTROK tetap tampil, sebagai kotak tanpa tautan');
+        $this->assertSame([], $this->gridProblems($html));
+        // hak akses invoice tetap tertutup bagi PIC
+        $this->get(route('rentals.show', Rental::where('number', 'T-001')->first()))->assertForbidden();
+
+        // pembanding: kasir mendapat tautan & tombol yang sama di halaman yang sama
+        $kasir = User::create(['name' => 'Kasir', 'email' => 'kasir-view@x.test', 'password' => 'secret123', 'role' => 'kasir']);
+        $this->actingAs($kasir)->get(route('rental-calendar', ['start' => '2026-12-14']))->assertOk()
+            ->assertSee('+ Invoice Baru')->assertSee(route('rentals.show', Rental::where('number', 'T-001')->first()), false)
+            ->assertSee(route('rentals.show', Rental::where('number', 'T-004')->first()), false);
     }
 
     public function test_invalid_parameters_fall_back_and_input_is_escaped(): void

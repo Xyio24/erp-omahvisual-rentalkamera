@@ -18,6 +18,7 @@ use App\Http\Controllers\MasterController;
 use App\Http\Controllers\OpeningBalanceController;
 use App\Http\Controllers\PayrollController;
 use App\Http\Controllers\PeriodController;
+use App\Http\Controllers\RentalCalendarController;
 use App\Http\Controllers\RentalController;
 use App\Http\Controllers\RentalUnitController;
 use App\Http\Controllers\ReportController;
@@ -62,10 +63,12 @@ Route::middleware('auth')->group(function () {
         Route::post('rentals/{rental}/return', [RentalController::class, 'returnItems'])->name('rentals.return');
         Route::post('rentals/{rental}/cancel', [RentalController::class, 'cancel'])->name('rentals.cancel');
         Route::get('rentals/{rental}/print', [RentalController::class, 'print'])->name('rentals.print');
-        Route::get('kalender-rental', \App\Http\Controllers\RentalCalendarController::class)->name('rental-calendar');
         Route::get('api/units/search', [RentalController::class, 'searchUnits'])->name('api.units.search');
         Route::get('api/promos/check', [RentalController::class, 'checkPromo'])->name('api.promos.check');
     });
+    // Kalender Rental juga untuk PIC Inventaris (menyiapkan unit); detail invoice tetap hanya kasir/akuntan.
+    Route::get('kalender-rental', RentalCalendarController::class)
+        ->middleware('role:kasir,akuntan,pic')->name('rental-calendar');
 
     // ===== Customer, CRM & pengingat (kasir, akuntan, marketing) =====
     Route::middleware('role:kasir,akuntan,marketing')->group(function () {

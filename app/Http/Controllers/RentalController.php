@@ -4,9 +4,10 @@ namespace App\Http\Controllers;
 
 use App\Models\Account;
 use App\Models\Customer;
+use App\Models\Journal;
+use App\Models\Promo;
 use App\Models\Rental;
 use App\Models\RentalPayment;
-use App\Models\Promo;
 use App\Models\RentalUnit;
 use App\Services\CustomerAnalytics;
 use App\Services\LoyaltyPointService;
@@ -15,7 +16,18 @@ use Illuminate\Http\Request;
 
 class RentalController extends Controller
 {
+    /**
+     * Jam ambil/kembali boleh sedikit di depan jam server (dibulatkan kasir, beda jam perangkat), tetapi tidak lebih.
+     * Dengan begitu "kembali = sekarang" selalu bisa disimpan walau jam ambil sempat diisi sedikit ke depan.
+     */
+    private const FUTURE_TOLERANCE_MINUTES = 15;
+
     public function __construct(private RentalService $service) {}
+
+    private function notInFuture(): string
+    {
+        return 'before_or_equal:'.now()->addMinutes(self::FUTURE_TOLERANCE_MINUTES)->format('Y-m-d H:i:s');
+    }
 
     public function index(Request $request)
     {
@@ -52,7 +64,7 @@ class RentalController extends Controller
     public function show(Rental $rental)
     {
         $rental->load(['customer', 'items.unit', 'payments.account', 'payments.user', 'user']);
-        $journals = \App\Models\Journal::with('lines.account')->where(fn ($q) => $q
+        $journals = Journal::with('lines.account')->where(fn ($q) => $q
             ->where(fn ($w) => $w->where('sourceable_type', $rental->getMorphClass())->where('sourceable_id', $rental->id))
             ->orWhereIn('id', $rental->payments->pluck('journal_id')->filter()))->orderBy('id')->get();
 
@@ -129,7 +141,11 @@ class RentalController extends Controller
 
     public function pickup(Request $request, Rental $rental)
     {
-        $v = $request->validate(['picked_up_at' => 'required|date']);
+        $v = $request->validate(
+            ['picked_up_at' => ['bail', 'required', 'date', $this->notInFuture()]],
+            ['picked_up_at.before_or_equal' => 'Waktu ambil tidak boleh lebih dari '.self::FUTURE_TOLERANCE_MINUTES.' menit setelah sekarang.'],
+            ['picked_up_at' => 'waktu ambil'],
+        );
         $this->service->pickup($rental, $v['picked_up_at']);
 
         return back()->with('success', 'Alat diambil. Pendapatan sewa diakui di jurnal.');
@@ -137,10 +153,19 @@ class RentalController extends Controller
 
     public function returnItems(Request $request, Rental $rental)
     {
+        $returnedAt = ['bail', 'required', 'date', $this->notInFuture()];
+        $messages = ['returned_at.before_or_equal' => 'Waktu kembali tidak boleh lebih dari '.self::FUTURE_TOLERANCE_MINUTES.' menit setelah sekarang.'];
+        // Jam kembali tidak boleh sebelum jam ambil (dibandingkan per menit, sesuai isian form).
+        // Data lama yang jam ambilnya terlanjur jauh di masa depan dikecualikan agar pengembalian tetap bisa dicatat.
+        $picked = $rental->picked_up_at?->copy()->startOfMinute();
+        if ($picked && $picked->lte(now()->addMinutes(self::FUTURE_TOLERANCE_MINUTES))) {
+            $returnedAt[] = 'after_or_equal:'.$picked->format('Y-m-d H:i:s');
+            $messages['returned_at.after_or_equal'] = 'Waktu kembali tidak boleh sebelum waktu ambil ('.$picked->format('d/m/Y H:i').').';
+        }
         $v = $request->validate([
-            'returned_at' => 'required|date', 'late_fee' => 'nullable|numeric|min:0', 'damage_fee' => 'nullable|numeric|min:0',
+            'returned_at' => $returnedAt, 'late_fee' => 'nullable|numeric|min:0', 'damage_fee' => 'nullable|numeric|min:0',
             'conditions' => 'array', 'conditions.*' => 'in:normal,rusak,hilang', 'has_issue' => 'nullable|boolean',
-        ]);
+        ], $messages, ['returned_at' => 'waktu kembali']);
         $this->service->returnItems($rental, $v['returned_at'], (float) ($v['late_fee'] ?? 0), (float) ($v['damage_fee'] ?? 0), $v['conditions'] ?? [], (bool) ($v['has_issue'] ?? false));
 
         return back()->with('success', 'Alat dikembalikan.');

@@ -16,7 +16,7 @@
         ]],
         ['Rental & Kasir', [
             ['Invoice Sewa', 'rentals.index', 'rentals.*', ['kasir', 'akuntan']],
-            ['Kalender Rental', 'rental-calendar', 'rental-calendar', ['kasir', 'akuntan']],
+            ['Kalender Rental', 'rental-calendar', 'rental-calendar', ['kasir', 'akuntan', 'pic']],
             ['Customer', 'customers.index', 'customers.*', ['kasir', 'akuntan', 'marketing']],
             ['Pengingat & Follow-up', 'reminders.index', 'reminders.*', ['kasir', 'akuntan', 'marketing']],
             ['Unit Rental', 'units.index', 'units.*', ['kasir', 'pic', 'akuntan']],
