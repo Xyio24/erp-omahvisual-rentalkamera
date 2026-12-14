@@ -242,3 +242,33 @@ Repo ini public. Hal berikut sudah diabaikan oleh `.gitignore` dan harus tetap d
 | Backup database | `/var/backups/omahvisual` |
 
 Sebelum `git push` dari komputer lokal, cek dulu dengan `git status` bahwa tidak ada file `.env`, `.xlsx`, `.csv`, atau `.sql` yang ikut.
+
+---
+
+## Server produksi saat ini (di belakang Nginx Proxy Manager)
+
+| | |
+|---|---|
+| Server aplikasi | `10.5.5.34` (Ubuntu 26.04, PHP 8.5, MySQL 8.4, Nginx) |
+| Folder | `/var/www/erp-omahvisual-rentalkamera` |
+| Domain | `https://rentalkamera.omahvisual.com` (DNS lewat Cloudflare) |
+| HTTPS | Ditangani Nginx Proxy Manager; server aplikasi hanya HTTP port 80 |
+| Backup | `/etc/cron.d/omahvisual-backup` → `/var/backups/omahvisual` jam 02:00, simpan 30 hari |
+| Firewall | `ufw`: SSH terbuka, port 80 hanya dari jaringan internal |
+
+Perbedaan dari panduan di atas: **lewati langkah 9 (Certbot)**. Di server aplikasi `APP_URL=https://rentalkamera.omahvisual.com` dan `SESSION_SECURE_COOKIE=true`, sehingga semua link memakai https dan login hanya bekerja lewat domain (bukan lewat `http://10.5.5.34`).
+
+Pengaturan Proxy Host di Nginx Proxy Manager:
+
+- Domain Names: `rentalkamera.omahvisual.com`
+- Scheme `http`, Forward Hostname/IP `10.5.5.34`, Forward Port `80`
+- Block Common Exploits: aktif
+- Tab SSL: minta sertifikat Let's Encrypt (atau pakai Cloudflare Origin Certificate), aktifkan Force SSL & HTTP/2
+- Tab Advanced (agar upload file impor tidak ditolak): `client_max_body_size 20M;`
+
+Jika IP Nginx Proxy Manager sudah pasti, batasi firewall hanya untuk IP itu:
+
+```sh
+ufw allow from IP_NPM to any port 80 proto tcp
+ufw status numbered        # lalu hapus aturan port 80 lainnya: ufw delete <nomor>
+```
