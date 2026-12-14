@@ -8,15 +8,13 @@
     $hasFilter = $filters['jenis'] !== '' || $filters['q'] !== '';
     $jenisKey = mb_strtolower($filters['jenis']);
     $jenisKnown = $filters['jenis'] === '' || collect($cal['groups'])->contains(fn ($g) => mb_strtolower($g) === $jenisKey);
-    // Tema monokrom (resources/css/app.css): status dibedakan lewat isi, garis, dan teks, bukan warna.
-    $chip = [
-        'booking' => 'background:#fff;color:#171717;border:1px solid #a3a3a3',
-        'disewa' => 'background:#d4d4d4;color:#0a0a0a;border:1px solid #737373',
-        'selesai' => 'background:#f5f5f5;color:#737373;border:1px solid #e5e5e5',
-        'bentrok' => 'background:#000;color:#fff;border:1px solid #000',
-        'lewat' => 'background:#fff;color:#171717;border:1px dashed #404040',
-    ];
-    $pill = 'padding:1px 8px;border-radius:6px;';
+    // Semua warna dari tema aplikasi (resources/css/app.css): kelas badge-* dan variabel --color-*,
+    // jadi kalender ikut berubah bila tema diganti. Status = warna badge yang sama dengan halaman lain.
+    $chip = ['booking' => 'badge-blue', 'disewa' => 'badge-amber', 'selesai' => 'badge-gray', 'bentrok' => 'badge-red'];
+    $edgeClash = 'border-color:var(--color-rose-600);';
+    $edgeLate = 'border-style:dashed;border-color:var(--color-amber-700);';
+    $pill = 'display:inline-block;border:2px solid transparent;border-radius:6px;padding:0 8px;';
+    $tag = 'padding:0 4px;border-radius:999px;font-weight:600;background:var(--color-rose-600);color:white';
 @endphp
 @section('actions')
     <a href="{{ $link(['start' => $cal['start']->copy()->subDays($shift)->toDateString()]) }}" class="btn-secondary" title="Mundur {{ $shift }} hari">&larr; {{ $shift }} hari</a>
@@ -33,9 +31,9 @@
         ['Lewat jadwal ambil', $cal['summary']['late_pickup'], 'invoice booking belum diambil', true],
         ['Bentrok', $cal['summary']['clashes'], 'pasangan invoice, periode & filter ini', true],
     ] as [$label, $value, $hint, $alert])
-        <div class="card card-body" @if ($alert && $value) style="border-left:4px solid #000" @endif>
+        <div class="card card-body">
             <div class="text-xs text-slate-500">{{ $label }}</div>
-            <div class="text-2xl font-semibold" style="color:{{ $value ? '#000' : '#a3a3a3' }}">{{ $value }}</div>
+            <div class="text-2xl font-semibold" style="color:{{ $value ? ($alert ? 'var(--color-rose-600)' : 'var(--color-ink)') : 'var(--color-slate-400)' }}">{{ $value }}</div>
             <div class="text-[11px] text-slate-500">{{ $hint }}</div>
         </div>
     @endforeach
@@ -59,12 +57,12 @@
 </form>
 
 <div class="card card-body text-xs text-slate-600 flex flex-wrap gap-3 items-center">
-    <span style="{{ $pill }}{{ $chip['booking'] }}">Booking</span>
-    <span style="{{ $pill }}{{ $chip['disewa'] }}">Di Sewa</span>
-    <span style="{{ $pill }}{{ $chip['selesai'] }}">Selesai</span>
-    <span style="{{ $pill }}{{ $chip['bentrok'] }}">Bentrok (jam tumpang tindih)</span>
-    <span style="{{ $pill }}{{ $chip['lewat'] }}">Lewat jadwal ambil</span>
-    <span><span class="badge-red">TELAT</span> belum kembali</span>
+    <span class="{{ $chip['booking'] }}" style="{{ $pill }}">Booking</span>
+    <span class="{{ $chip['disewa'] }}" style="{{ $pill }}">Di Sewa</span>
+    <span class="{{ $chip['selesai'] }}" style="{{ $pill }}">Selesai</span>
+    <span class="{{ $chip['bentrok'] }}" style="{{ $pill }}{{ $edgeClash }}">Bentrok (jam tumpang tindih)</span>
+    <span class="{{ $chip['booking'] }}" style="{{ $pill }}{{ $edgeLate }}">Lewat jadwal ambil</span>
+    <span><span style="{{ $tag }}">TELAT</span> belum kembali</span>
     <span>◀ ▶ berlanjut di luar periode · ↑ ambil ↓ kembali per hari (sudah terjadi + jadwal mulai hari ini) · {{ tgl($cal['start']) }} – {{ tgl($cal['end']->copy()->subDay()) }} · {{ $cal['summary']['busy_units'] }} unit terpakai, {{ $cal['summary']['rentals'] }} invoice</span>
 </div>
 
@@ -72,13 +70,13 @@
 <table class="table" style="table-layout:fixed;min-width:{{ 230 + $cal['day_count'] * $cellW }}px">
     <colgroup><col style="width:230px">@foreach ($cal['days'] as $d)<col style="width:{{ $cellW }}px">@endforeach</colgroup>
     <thead><tr>
-        <th scope="col" style="position:sticky;left:0;z-index:2;background:#fafafa">Unit ({{ $cal['summary']['units'] }})</th>
+        <th scope="col" style="position:sticky;left:0;z-index:2;background:white">Unit ({{ $cal['summary']['units'] }})</th>
         @foreach ($cal['days'] as $i => $d)
             @php $st = $cal['day_stats'][$i]; $isToday = $i === $todayIdx; @endphp
-            <th scope="col" class="text-center" style="padding:4px 2px;{{ $isToday ? 'background:#171717;color:#fff;' : ($d->isWeekend() ? 'background:#efefef;' : '') }}"
+            <th scope="col" class="text-center" style="padding:4px 2px;{{ $isToday ? 'background:var(--color-brand-600);color:white;' : ($d->isWeekend() ? 'background:var(--color-slate-100);' : '') }}"
                 title="{{ $d->format('d/m/Y') }}{{ $isToday ? ' (hari ini)' : '' }}: {{ $st['pickups'] }} ambil, {{ $st['returns'] }} kembali">
                 {{ $hari[$d->dayOfWeek] }}<br>{{ $d->format('d/m') }}
-                <div style="font-size:10px;font-weight:400;letter-spacing:0;color:{{ $isToday ? '#d4d4d4' : '#525252' }}">↑{{ $st['pickups'] }} ↓{{ $st['returns'] }}</div>
+                <div style="font-size:10px;font-weight:400;letter-spacing:0;color:{{ $isToday ? 'var(--color-brand-100)' : 'var(--color-slate-600)' }}">↑{{ $st['pickups'] }} ↓{{ $st['returns'] }}</div>
             </th>
         @endforeach
     </tr></thead>
@@ -87,7 +85,7 @@
         @foreach ($row['lanes'] as $li => $lane)
             <tr>
                 @if ($li === 0)
-                    <td rowspan="{{ count($row['lanes']) }}" style="position:sticky;left:0;z-index:1;background:#fff;vertical-align:top;padding:6px 8px;border-right:1px solid #e5e5e5">
+                    <td rowspan="{{ count($row['lanes']) }}" style="position:sticky;left:0;z-index:1;background:white;vertical-align:top;padding:6px 8px;border-right:1px solid var(--color-slate-200)">
                         <a href="{{ route('units.show', $row['unit']) }}" class="text-brand-600 font-medium">{{ $row['unit']->label }}</a>
                         <div class="text-[11px] text-slate-500">{{ $row['unit']->group_name ?: '-' }} · {{ \App\Models\RentalUnit::STATUSES[$row['unit']->status] ?? $row['unit']->status }}@unless ($row['unit']->is_active) · nonaktif @endunless</div>
                         @if ($row['clash'])<span class="badge-red">Bentrok</span>@endif
@@ -101,8 +99,8 @@
                             $r = $e['rental'];
                             $clash = (bool) $e['clash_with'];
                             $span = max(1, min($e['span'], $cal['day_count'] - $i)); // pengaman: selalu maju & tidak melewati tabel
-                            $style = $clash ? $chip['bentrok'] : ($e['late_pickup'] ? $chip['lewat'] : ($chip[$r->status] ?? $chip['selesai']));
-                            $tag = 'padding:0 3px;border-radius:3px;font-weight:700;'.($clash ? 'background:#fff;color:#000' : 'background:#000;color:#fff');
+                            $class = $clash ? $chip['bentrok'] : ($chip[$r->status] ?? $chip['selesai']);
+                            $edge = $clash ? $edgeClash : ($e['late_pickup'] ? $edgeLate : '');
                             $tip = $r->number.' · '.($r->customer?->name ?? '-').' · '.$r->status_label
                                 .' · ambil '.$r->pickup_at->format('d/m H:i').($r->picked_up_at ? ' (diambil '.$r->picked_up_at->format('d/m H:i').')' : '')
                                 .' · kembali '.$r->due_at->format('d/m H:i').($r->returned_at ? ' (dikembalikan '.$r->returned_at->format('d/m H:i').')' : '')
@@ -111,15 +109,15 @@
                                 .($clash ? ' · BENTROK dengan '.implode(', ', $e['clash_with']) : '');
                         @endphp
                         <td colspan="{{ $span }}" style="padding:2px">
-                            <a href="{{ route('rentals.show', $r) }}" title="{{ $tip }}" aria-label="{{ $tip }}"
-                               style="display:block;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;border-radius:6px;padding:2px 6px;font-size:11px;line-height:1.35;{{ $style }}">
+                            <a href="{{ route('rentals.show', $r) }}" title="{{ $tip }}" aria-label="{{ $tip }}" class="{{ $class }}"
+                               style="display:block;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;border:2px solid transparent;border-radius:6px;padding:1px 6px;font-size:11px;line-height:1.35;{{ $edge }}">
                                 <b>{{ $e['clip_start'] ? '◀ ' : '' }}{{ $r->number }}</b> · {{ $r->customer?->name ?? '-' }}{{ $e['clip_end'] ? ' ▶' : '' }}
                                 <span style="display:block;font-size:10px">@if ($e['overdue'])<span style="{{ $tag }}">TELAT</span> @endif{{ $e['from']->format('d/m H:i') }} – {{ $e['overdue'] ? 'belum kembali' : ($e['bad_times'] ? '?' : $e['to']->format('d/m H:i')) }}@if ($e['late_pickup']) · belum diambil @endif @if ($e['bad_times']) · cek jadwal @endif @if ($clash) · <b>BENTROK</b>@endif</span>
                             </a>
                         </td>
                         @php $i += $span; @endphp
                     @else
-                        <td style="padding:0;border-left:1px solid #f5f5f5;{{ $i === $todayIdx ? 'background:#f5f5f5' : ($cal['days'][$i]->isWeekend() ? 'background:#fafafa' : '') }}"></td>
+                        <td style="padding:0;border-left:1px solid var(--color-slate-100);{{ $i === $todayIdx ? 'background:var(--color-brand-50)' : ($cal['days'][$i]->isWeekend() ? 'background:var(--color-slate-50)' : '') }}"></td>
                         @php $i++; @endphp
                     @endif
                 @endwhile

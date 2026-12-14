@@ -488,14 +488,23 @@ class RentalCalendarTest extends TestCase
         $this->assertSame(['2026-12-10 09:30', '2026-12-13 15:00'], [$from->format('Y-m-d H:i'), $to->format('Y-m-d H:i')]);
     }
 
-    public function test_calendar_view_follows_the_monochrome_theme(): void
+    public function test_calendar_colors_come_from_the_app_theme(): void
     {
+        // Kalender tidak punya palet sendiri: warna diambil dari tema (resources/css/app.css) lewat kelas badge-*
+        // dan variabel --color-*, sehingga ikut berubah bila tema aplikasi diganti.
         $src = file_get_contents(resource_path('views/rentals/calendar.blade.php'));
-        preg_match_all('/#([0-9a-fA-F]{6}|[0-9a-fA-F]{3})\b/', $src, $m);
-        $this->assertNotEmpty($m[1]);
-        foreach ($m[1] as $hex) {
-            $full = strtolower(strlen($hex) === 3 ? $hex[0].$hex[0].$hex[1].$hex[1].$hex[2].$hex[2] : $hex);
-            $this->assertTrue(substr($full, 0, 2) === substr($full, 2, 2) && substr($full, 2, 2) === substr($full, 4, 2), "warna #$hex bukan abu-abu");
+        $css = file_get_contents(resource_path('css/app.css'));
+        preg_match_all('/#[0-9a-fA-F]{3,8}\b|\brgba?\(|\bhsla?\(|\boklch\(/', $src, $raw);
+        $this->assertSame([], $raw[0], 'warna kalender harus dari tema, bukan kode warna langsung');
+        preg_match_all('/var\(--color-([a-z0-9-]+)\)/', $src, $vars);
+        $this->assertNotEmpty($vars[1]);
+        foreach (array_unique($vars[1]) as $name) {
+            $this->assertMatchesRegularExpression('/--color-'.preg_quote($name, '/').'\s*:/', $css, "--color-$name tidak didefinisikan di tema");
+        }
+        preg_match_all('/\bbadge-[a-z]+\b/', $src, $badges);
+        $this->assertNotEmpty($badges[0]);
+        foreach (array_unique($badges[0]) as $class) {
+            $this->assertMatchesRegularExpression('/\.'.preg_quote($class, '/').'\s*\{/', $css, ".$class tidak didefinisikan di tema");
         }
     }
 }
