@@ -117,11 +117,15 @@
         </form>
         @endif
 
+        {{-- Bila simpan ditolak (mis. jam keliru), form ambil/kembali menampilkan lagi isian kasir (kondisi unit, denda,
+             centang bermasalah) agar simpan ulang tidak diam-diam mencatat unit rusak/hilang sebagai normal.
+             Nilai array buatan diabaikan supaya halaman tidak error. --}}
+        @php $oldScalar = fn (string $key, mixed $default): mixed => is_scalar($value = old($key, $default)) ? $value : $default; @endphp
         @if ($rental->status === 'booking')
             <form method="POST" action="{{ route('rentals.pickup', $rental) }}" class="card card-body space-y-3">
                 @csrf
                 <div class="card-title mb-0">Alat diambil customer</div>
-                <input type="datetime-local" name="picked_up_at" value="{{ now()->format('Y-m-d\TH:i') }}" class="input">
+                <input type="datetime-local" name="picked_up_at" value="{{ $oldScalar('picked_up_at', now()->format('Y-m-d\TH:i')) }}" class="input">
                 <button class="btn-success w-full">Proses Ambil Alat</button>
                 <p class="text-xs text-slate-500">Pendapatan sewa diakui saat alat diambil. DP otomatis dipindah dari Uang Muka.</p>
             </form>
@@ -145,16 +149,17 @@
             <form method="POST" action="{{ route('rentals.return', $rental) }}" class="card card-body space-y-3">
                 @csrf
                 <div class="card-title mb-0">Pengembalian alat</div>
-                <div><label class="label">Waktu kembali</label><input type="datetime-local" name="returned_at" id="returned_at" value="{{ now()->format('Y-m-d\TH:i') }}" class="input"></div>
+                <div><label class="label">Waktu kembali</label><input type="datetime-local" name="returned_at" id="returned_at" value="{{ $oldScalar('returned_at', now()->format('Y-m-d\TH:i')) }}" class="input"></div>
                 @foreach ($rental->items as $i)
+                    @php $condition = $oldScalar('conditions.'.$i->id, 'normal'); @endphp
                     <div><label class="label">{{ $i->unit->name }}</label>
-                        <select name="conditions[{{ $i->id }}]" class="input"><option value="normal">Normal</option><option value="rusak">Rusak</option><option value="hilang">Hilang</option></select></div>
+                        <select name="conditions[{{ $i->id }}]" class="input"><option value="normal">Normal</option><option value="rusak" @selected($condition === 'rusak')>Rusak</option><option value="hilang" @selected($condition === 'hilang')>Hilang</option></select></div>
                 @endforeach
                 <div><label class="label">Denda keterlambatan <span id="late_info" class="text-rose-600">@if ($late['hours']) ({{ $late['hours'] }} jam terlambat) @endif</span></label>
-                    <input type="number" name="late_fee" id="late_fee" value="{{ $late['fee'] }}" min="0" class="input">
+                    <input type="number" name="late_fee" id="late_fee" value="{{ $oldScalar('late_fee', $late['fee']) }}" min="0" class="input">
                     <p class="text-[11px] text-slate-500 mt-1">Otomatis: jam terlambat × {{ rupiah($hourlyRate) }}/jam (harga 24 jam ÷ 24), toleransi {{ config('erp.late_fee.grace_minutes') }} menit. Boleh diubah.</p></div>
-                <div><label class="label">Denda kerusakan / kehilangan</label><input type="number" name="damage_fee" value="0" min="0" class="input"></div>
-                <label class="flex items-center gap-2 text-sm"><input type="checkbox" name="has_issue" value="1"> Tandai bermasalah</label>
+                <div><label class="label">Denda kerusakan / kehilangan</label><input type="number" name="damage_fee" value="{{ $oldScalar('damage_fee', 0) }}" min="0" class="input"></div>
+                <label class="flex items-center gap-2 text-sm"><input type="checkbox" name="has_issue" value="1" @checked($oldScalar('has_issue', false))> Tandai bermasalah</label>
                 <button class="btn-success w-full">Proses Pengembalian</button>
             </form>
         @endif

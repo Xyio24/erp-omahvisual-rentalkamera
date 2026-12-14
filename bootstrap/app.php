@@ -1,5 +1,8 @@
 <?php
 
+use App\Http\Middleware\DropArrayQueryParameters;
+use App\Http\Middleware\EnsureRole;
+use App\Http\Middleware\EnsureUserIsActive;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -12,8 +15,15 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
-        $middleware->alias(['role' => \App\Http\Middleware\EnsureRole::class]);
+        $middleware->alias(['role' => EnsureRole::class]);
         $middleware->redirectGuestsTo('/login');
+
+        // Berlaku di semua halaman: parameter URL berbentuk array dibuang (dulu memicu error 500),
+        // dan pengguna yang dinonaktifkan owner langsung dikeluarkan dari sesi.
+        $middleware->web(append: [
+            DropArrayQueryParameters::class,
+            EnsureUserIsActive::class,
+        ]);
 
         // Aplikasi berjalan di belakang Nginx Proxy Manager (jaringan internal):
         // percayai header X-Forwarded-* dari alamat privat agar URL https & IP pengunjung benar.

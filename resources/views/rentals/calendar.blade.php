@@ -15,12 +15,18 @@
     $edgeLate = 'border-style:dashed;border-color:var(--color-amber-700);';
     $pill = 'display:inline-block;border:2px solid transparent;border-radius:6px;padding:0 8px;';
     $tag = 'padding:0 4px;border-radius:999px;font-weight:600;background:var(--color-rose-600);color:white';
+    // PIC Inventaris ikut melihat kalender untuk menyiapkan unit, tetapi detail & pembuatan invoice
+    // hanya untuk kasir/akuntan (owner selalu boleh), sama dengan hak akses menu Invoice Sewa.
+    $canOpenInvoice = (bool) auth()->user()?->hasRole('kasir', 'akuntan');
+    $chipTag = $canOpenInvoice ? 'a' : 'div';
 @endphp
 @section('actions')
     <a href="{{ $link(['start' => $cal['start']->copy()->subDays($shift)->toDateString()]) }}" class="btn-secondary" title="Mundur {{ $shift }} hari">&larr; {{ $shift }} hari</a>
     <a href="{{ $link() }}" class="btn-secondary">Hari ini</a>
     <a href="{{ $link(['start' => $cal['start']->copy()->addDays($shift)->toDateString()]) }}" class="btn-secondary" title="Maju {{ $shift }} hari">{{ $shift }} hari &rarr;</a>
-    <a href="{{ route('rentals.create') }}" class="btn-primary">+ Invoice Baru</a>
+    @if ($canOpenInvoice)
+        <a href="{{ route('rentals.create') }}" class="btn-primary">+ Invoice Baru</a>
+    @endif
 @endsection
 @section('content')
 <div class="grid grid-cols-2 md:grid-cols-5 gap-3">
@@ -109,11 +115,11 @@
                                 .($clash ? ' · BENTROK dengan '.implode(', ', $e['clash_with']) : '');
                         @endphp
                         <td colspan="{{ $span }}" style="padding:2px">
-                            <a href="{{ route('rentals.show', $r) }}" title="{{ $tip }}" aria-label="{{ $tip }}" class="{{ $class }}"
+                            <{{ $chipTag }} @if ($canOpenInvoice) href="{{ route('rentals.show', $r) }}" aria-label="{{ $tip }}" @endif title="{{ $tip }}" class="{{ $class }}"
                                style="display:block;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;border:2px solid transparent;border-radius:6px;padding:1px 6px;font-size:11px;line-height:1.35;{{ $edge }}">
                                 <b>{{ $e['clip_start'] ? '◀ ' : '' }}{{ $r->number }}</b> · {{ $r->customer?->name ?? '-' }}{{ $e['clip_end'] ? ' ▶' : '' }}
                                 <span style="display:block;font-size:10px">@if ($e['overdue'])<span style="{{ $tag }}">TELAT</span> @endif{{ $e['from']->format('d/m H:i') }} – {{ $e['overdue'] ? 'belum kembali' : ($e['bad_times'] ? '?' : $e['to']->format('d/m H:i')) }}@if ($e['late_pickup']) · belum diambil @endif @if ($e['bad_times']) · cek jadwal @endif @if ($clash) · <b>BENTROK</b>@endif</span>
-                            </a>
+                            </{{ $chipTag }}>
                         </td>
                         @php $i += $span; @endphp
                     @else
@@ -146,8 +152,9 @@
         @foreach ($cal['clashes'] as $c)
             <tr>
                 <td>{{ $c['unit']->label }}</td>
-                <td><a href="{{ route('rentals.show', $c['a']) }}" class="text-brand-600 font-medium">{{ $c['a']->number }}</a> <span class="text-xs text-slate-500">{{ $c['a']->customer?->name ?? '-' }} · {{ $c['a']->status_label }}</span></td>
-                <td><a href="{{ route('rentals.show', $c['b']) }}" class="text-brand-600 font-medium">{{ $c['b']->number }}</a> <span class="text-xs text-slate-500">{{ $c['b']->customer?->name ?? '-' }} · {{ $c['b']->status_label }}</span></td>
+                @foreach ([$c['a'], $c['b']] as $inv)
+                    <td>@if ($canOpenInvoice)<a href="{{ route('rentals.show', $inv) }}" class="text-brand-600 font-medium">{{ $inv->number }}</a>@else<span class="font-medium">{{ $inv->number }}</span>@endif <span class="text-xs text-slate-500">{{ $inv->customer?->name ?? '-' }} · {{ $inv->status_label }}</span></td>
+                @endforeach
                 <td>{{ $c['from']->format('d/m/Y H:i') }} – {{ $c['open_end'] ? 'masih berlangsung (unit belum kembali)' : $c['to']->format('d/m/Y H:i') }}@if ($c['bad_times']) <span class="text-xs text-slate-500">· cek jadwal</span>@endif</td>
             </tr>
         @endforeach
