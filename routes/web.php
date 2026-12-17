@@ -101,6 +101,40 @@ Route::middleware('auth')->group(function () {
         Route::resource('contents', Mkt\ContentController::class)->except('show');
     });
 
+    // ===== Rencana 90 hari: paket unggulan & benchmark (marketing) =====
+    Route::middleware('role:marketing')->prefix('marketing')->name('marketing.')->group(function () {
+        Route::resource('packages', Mkt\PackageController::class);
+        Route::post('packages/{package}/logs', [Mkt\PackageController::class, 'storeLog'])->name('packages.logs.store');
+        Route::delete('package-logs/{log}', [Mkt\PackageController::class, 'destroyLog'])->name('packages.logs.destroy');
+        Route::post('competitors/defaults', [Mkt\CompetitorController::class, 'loadDefaults'])->name('competitors.defaults');
+        Route::resource('competitors', Mkt\CompetitorController::class)->except('show');
+    });
+
+    // ===== Rencana 90 hari: scorecard, rencana kerja, briefing (semua PIC) =====
+    Route::middleware('role:marketing,akuntan,kasir,pic')->prefix('marketing')->name('marketing.')->group(function () {
+        Route::get('scorecard', [Mkt\ScorecardController::class, 'index'])->name('scorecard');
+        Route::post('scorecard/week/{week}', [Mkt\ScorecardController::class, 'save'])->name('scorecard.save')->whereNumber('week');
+        Route::put('scorecard/settings', [Mkt\ScorecardController::class, 'settings'])->name('scorecard.settings');
+        Route::post('scorecard/defaults', [Mkt\ScorecardController::class, 'loadDefaults'])->name('scorecard.defaults');
+        Route::get('kpi/create', [Mkt\ScorecardController::class, 'create'])->name('kpi.create');
+        Route::post('kpi', [Mkt\ScorecardController::class, 'store'])->name('kpi.store');
+        Route::get('kpi/{metric}/edit', [Mkt\ScorecardController::class, 'edit'])->name('kpi.edit');
+        Route::put('kpi/{metric}', [Mkt\ScorecardController::class, 'update'])->name('kpi.update');
+
+        Route::get('plan', [Mkt\PlanController::class, 'index'])->name('plan');
+        Route::post('plan/defaults', [Mkt\PlanController::class, 'loadDefaults'])->name('plan.defaults');
+        Route::post('plan/tasks', [Mkt\PlanController::class, 'storeTask'])->name('plan.tasks.store');
+        Route::put('plan/tasks/{task}', [Mkt\PlanController::class, 'updateTask'])->name('plan.tasks.update');
+        Route::delete('plan/tasks/{task}', [Mkt\PlanController::class, 'destroyTask'])->name('plan.tasks.destroy');
+
+        Route::get('briefings', [Mkt\PlanController::class, 'briefings'])->name('briefings.index');
+        Route::get('briefings/create', [Mkt\PlanController::class, 'createBriefing'])->name('briefings.create');
+        Route::post('briefings', [Mkt\PlanController::class, 'storeBriefing'])->name('briefings.store');
+        Route::get('briefings/{briefing}', [Mkt\PlanController::class, 'showBriefing'])->name('briefings.show')->whereNumber('briefing');
+        Route::delete('briefings/{briefing}', [Mkt\PlanController::class, 'destroyBriefing'])->name('briefings.destroy');
+        Route::post('briefing-actions/{action}/toggle', [Mkt\PlanController::class, 'toggleAction'])->name('briefings.actions.toggle');
+    });
+
     // ===== Inventaris unit rental =====
     Route::middleware('role:pic,kasir,akuntan')->group(function () {
         Route::get('units', [RentalUnitController::class, 'index'])->name('units.index');

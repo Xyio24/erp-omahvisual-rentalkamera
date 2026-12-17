@@ -31,6 +31,13 @@
             ['Kode Promo', 'marketing.promos.index', 'marketing.promos.*', ['marketing']],
             ['Biaya Marketing', 'marketing.costs.index', 'marketing.costs.*', ['marketing']],
         ]],
+        ['Rencana 90 Hari', [
+            ['Scorecard Mingguan', 'marketing.scorecard', 'marketing.scorecard*', ['marketing', 'akuntan', 'kasir', 'pic']],
+            ['Rencana Kerja', 'marketing.plan', 'marketing.plan*', ['marketing', 'akuntan', 'kasir', 'pic']],
+            ['Briefing Mingguan', 'marketing.briefings.index', 'marketing.briefings.*', ['marketing', 'akuntan', 'kasir', 'pic']],
+            ['Paket Unggulan', 'marketing.packages.index', 'marketing.packages.*', ['marketing']],
+            ['Benchmark Pesaing', 'marketing.competitors.index', 'marketing.competitors.*', ['marketing']],
+        ]],
         ['Aset', [
             ['Daftar Aset', 'assets.index', 'assets.*', ['akuntan', 'pic']],
             ['Penyusutan', 'depreciation.index', 'depreciation.*', ['akuntan']],
