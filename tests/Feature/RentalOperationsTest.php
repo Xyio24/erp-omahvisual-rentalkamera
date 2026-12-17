@@ -136,6 +136,7 @@ class RentalOperationsTest extends TestCase
         $this->actingAs($this->u['owner'])->put(route('rental-policy.update'), [
             'policy_late_grace_minutes' => 120, 'policy_late_round_to' => 5000,
             'policy_default_guarantee' => 'KTP asli', 'policy_terms' => "Alat dicek bersama\nKerusakan ditanggung penyewa",
+            'policy_online_payment_hours' => 3, 'policy_online_min_dp_percent' => 50, 'policy_online_min_lead_hours' => 3,
         ])->assertSessionHasNoErrors();
 
         $unit = $this->unit('P1');

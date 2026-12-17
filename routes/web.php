@@ -30,6 +30,9 @@ Route::get('/login', [AuthController::class, 'showLogin'])->name('login')->middl
 Route::post('/login', [AuthController::class, 'login'])->middleware(['guest', 'throttle:10,1']);
 Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
 
+// Katalog publik & akun member (tanpa login staf)
+require __DIR__.'/catalog.php';
+
 Route::middleware('auth')->group(function () {
     Route::get('/', DashboardController::class)->name('dashboard');
 
@@ -214,6 +217,9 @@ Route::middleware('auth')->group(function () {
 
     // Operasional rental: blokir jadwal, servis alat, stock opname, kebijakan transaksi
     require __DIR__.'/rental-operations.php';
+
+    // Admin katalog online & verifikasi pembayaran booking online
+    require __DIR__.'/online-booking.php';
 
     Route::middleware('role:owner')->group(function () {
         Route::resource('users', UserController::class)->except(['show', 'destroy']);

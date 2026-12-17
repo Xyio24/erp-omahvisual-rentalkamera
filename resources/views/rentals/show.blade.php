@@ -28,6 +28,13 @@
 @endif
 @section('content')
 @include('team-kpi.partials.rental-confirm', ['rental' => $rental])
+@if ($rental->isOnline())
+    <div class="rounded-lg border border-sky-200 bg-sky-50 px-4 py-3 text-sm text-sky-800">
+        Booking online dari katalog.
+        @if ($rental->status === 'booking' && (float) $rental->paid <= 0 && $rental->payment_due_at) Batal otomatis bila belum ada bukti transfer sampai {{ $rental->payment_due_at->format('d/m/Y H:i') }}. @endif
+        <a class="underline" href="{{ route('online-bookings.index') }}">Verifikasi pembayaran</a>
+    </div>
+@endif
 <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
     <div class="lg:col-span-2 space-y-4">
         <div class="card card-body grid grid-cols-2 md:grid-cols-4 gap-4 text-sm">

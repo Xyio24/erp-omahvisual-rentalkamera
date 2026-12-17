@@ -20,7 +20,7 @@ class RentalUnit extends Model
     protected $fillable = [
         'code', 'name', 'global_name', 'group_name', 'equipment_type_id', 'brand_id', 'asset_id', 'completeness',
         'position', 'status', 'price_24h', 'price_12h', 'price_6h', 'price_member', 'owner_type', 'investor_id',
-        'investor_share_percent', 'notes', 'is_active',
+        'investor_share_percent', 'notes', 'is_active', 'catalog_product_id',
     ];
 
     protected function casts(): array
@@ -54,6 +54,11 @@ class RentalUnit extends Model
     public function logs(): HasMany
     {
         return $this->hasMany(UnitLog::class);
+    }
+
+    public function catalogProduct(): BelongsTo
+    {
+        return $this->belongsTo(CatalogProduct::class);
     }
 
     public function blocks(): HasMany

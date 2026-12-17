@@ -5,7 +5,10 @@
     @foreach ($fields as $key => $field)
         <div>
             <label class="label">{{ $field['label'] }}</label>
-            @if ($field['type'] === 'textarea')
+            @if ($field['type'] === 'checkbox')
+                <input type="hidden" name="{{ $key }}" value="0">
+                <label class="flex items-center gap-2 text-sm"><input type="checkbox" name="{{ $key }}" value="1" @checked(old($key, $values[$key]))> Aktif</label>
+            @elseif ($field['type'] === 'textarea')
                 <textarea name="{{ $key }}" rows="6" class="input">{{ old($key, $values[$key]) }}</textarea>
             @else
                 <input type="{{ $field['type'] }}" name="{{ $key }}" value="{{ old($key, $values[$key]) }}" class="input" @if ($field['type'] === 'number') min="0" required @endif>

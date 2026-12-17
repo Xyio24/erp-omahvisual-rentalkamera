@@ -27,6 +27,10 @@
             ['Servis Alat', 'unit-repairs.index', 'unit-repairs.*', ['pic', 'gudang', 'akuntan']],
             ['Stock Opname', 'stocktakes.index', 'stocktakes.*', ['pic', 'gudang', 'akuntan']],
         ]],
+        ['Online', [
+            ['Booking Online', 'online-bookings.index', 'online-bookings.*', ['kasir']],
+            ['Katalog Online', 'catalog-products.index', 'catalog-products.*', ['kasir', 'marketing']],
+        ]],
         ['Marketing', [
             ['Dashboard Marketing', 'marketing.dashboard', 'marketing.dashboard', ['marketing']],
             ['CRM Customer', 'marketing.crm', 'marketing.crm', ['marketing']],

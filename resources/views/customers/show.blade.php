@@ -22,6 +22,16 @@
         @if ($stats->recency_days !== null)<div class="text-xs text-slate-500">{{ $stats->recency_days }} hari lalu</div>@endif</div>
 </div>
 <div class="card card-body text-sm"><span class="font-medium">Saran tindakan:</span> {{ $seg['action'] }}</div>
+@if (auth()->user()->hasRole('kasir'))
+    <div class="card card-body text-sm flex flex-wrap items-center gap-3">
+        <span><span class="font-medium">Akun member katalog:</span> {{ $customer->hasAccount() ? 'aktif'.($customer->last_login_at ? ', terakhir masuk '.$customer->last_login_at->format('d/m/Y H:i') : '') : 'belum ada' }}.</span>
+        <form method="POST" action="{{ route('customers.activation-link', $customer) }}">@csrf<button class="btn-secondary btn-sm">{{ $customer->hasAccount() ? 'Buat link reset password' : 'Buat link aktivasi' }}</button></form>
+        @if (session('activation_link'))
+            <input readonly value="{{ session('activation_link') }}" class="input flex-1 min-w-64" onclick="this.select()">
+            @if ($customer->phone)<a target="_blank" class="btn-primary btn-sm" href="{{ wa_link($customer->phone, 'Halo kak {nama}, ini link untuk membuat password akun member Omah Visual (berlaku 3 hari): '.session('activation_link'), $customer->name) }}">Kirim via WhatsApp</a>@endif
+        @endif
+    </div>
+@endif
 
 <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
     <div class="lg:col-span-2 space-y-4">
