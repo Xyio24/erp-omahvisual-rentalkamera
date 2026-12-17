@@ -18,6 +18,7 @@ use App\Http\Controllers\MasterController;
 use App\Http\Controllers\OpeningBalanceController;
 use App\Http\Controllers\PayrollController;
 use App\Http\Controllers\PeriodController;
+use App\Http\Controllers\RentalCalendarController;
 use App\Http\Controllers\RentalController;
 use App\Http\Controllers\RentalUnitController;
 use App\Http\Controllers\ReportController;
@@ -62,7 +63,7 @@ Route::middleware('auth')->group(function () {
         Route::post('rentals/{rental}/return', [RentalController::class, 'returnItems'])->name('rentals.return');
         Route::post('rentals/{rental}/cancel', [RentalController::class, 'cancel'])->name('rentals.cancel');
         Route::get('rentals/{rental}/print', [RentalController::class, 'print'])->name('rentals.print');
-        Route::get('kalender-rental', \App\Http\Controllers\RentalCalendarController::class)->name('rental-calendar');
+        Route::get('kalender-rental', RentalCalendarController::class)->name('rental-calendar');
         Route::get('api/units/search', [RentalController::class, 'searchUnits'])->name('api.units.search');
         Route::get('api/promos/check', [RentalController::class, 'checkPromo'])->name('api.promos.check');
     });
@@ -210,6 +211,9 @@ Route::middleware('auth')->group(function () {
 
     // Monitoring Tim (KPI CS & Gudang), serah-terima barang, log prospek, konfirmasi booking
     require __DIR__.'/team-kpi.php';
+
+    // Operasional rental: blokir jadwal, servis alat, stock opname, kebijakan transaksi
+    require __DIR__.'/rental-operations.php';
 
     Route::middleware('role:owner')->group(function () {
         Route::resource('users', UserController::class)->except(['show', 'destroy']);

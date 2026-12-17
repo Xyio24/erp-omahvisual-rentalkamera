@@ -34,6 +34,12 @@
         <tr><td colspan="3" class="text-right">Dibayar</td><td class="text-right">{{ rupiah($rental->paid) }}</td></tr>
         <tr class="font-bold"><td colspan="3" class="text-right">Sisa</td><td class="text-right">{{ rupiah($rental->balance()) }}</td></tr>
     </table>
+    @if ($terms)
+        <div class="mt-4 text-[10px] leading-snug">
+            <div class="font-semibold">Syarat & ketentuan</div>
+            <ol class="list-decimal pl-4">@foreach ($terms as $term)<li>{{ $term }}</li>@endforeach</ol>
+        </div>
+    @endif
     <div class="grid grid-cols-2 text-center text-xs mt-10">
         <div>Penyewa<br><br><br>( {{ $rental->customer->name }} )</div>
         <div>Omah Visual<br><br><br>( {{ $rental->user?->name ?? '..............' }} )</div>

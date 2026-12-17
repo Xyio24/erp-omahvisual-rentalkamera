@@ -56,6 +56,16 @@ class RentalUnit extends Model
         return $this->hasMany(UnitLog::class);
     }
 
+    public function blocks(): HasMany
+    {
+        return $this->hasMany(UnitBlock::class);
+    }
+
+    public function repairs(): HasMany
+    {
+        return $this->hasMany(UnitRepair::class);
+    }
+
     public function rentalItems(): HasMany
     {
         return $this->hasMany(RentalItem::class);

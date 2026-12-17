@@ -4,12 +4,14 @@ namespace App\Http\Controllers;
 
 use App\Models\Account;
 use App\Models\Customer;
+use App\Models\Journal;
+use App\Models\Promo;
 use App\Models\Rental;
 use App\Models\RentalPayment;
-use App\Models\Promo;
 use App\Models\RentalUnit;
 use App\Services\CustomerAnalytics;
 use App\Services\LoyaltyPointService;
+use App\Services\RentalPolicy;
 use App\Services\RentalService;
 use Illuminate\Http\Request;
 
@@ -35,7 +37,7 @@ class RentalController extends Controller
     {
         $rental = new Rental([
             'pickup_at' => now()->setTime(now()->hour, 0), 'due_at' => now()->setTime(now()->hour, 0)->addDay(),
-            'customer_id' => $request->customer_id,
+            'customer_id' => $request->customer_id, 'guarantee' => app(RentalPolicy::class)->defaultGuarantee(),
         ]);
 
         return view('rentals.form', ['title' => 'Invoice Sewa Baru', 'rental' => $rental, 'items' => []]);
@@ -52,7 +54,7 @@ class RentalController extends Controller
     public function show(Rental $rental)
     {
         $rental->load(['customer', 'items.unit', 'payments.account', 'payments.user', 'user']);
-        $journals = \App\Models\Journal::with('lines.account')->where(fn ($q) => $q
+        $journals = Journal::with('lines.account')->where(fn ($q) => $q
             ->where(fn ($w) => $w->where('sourceable_type', $rental->getMorphClass())->where('sourceable_id', $rental->id))
             ->orWhereIn('id', $rental->payments->pluck('journal_id')->filter()))->orderBy('id')->get();
 
@@ -158,7 +160,7 @@ class RentalController extends Controller
     {
         $rental->load(['customer', 'items.unit', 'payments.account', 'user']);
 
-        return view('rentals.print', ['rental' => $rental]);
+        return view('rentals.print', ['rental' => $rental, 'terms' => app(RentalPolicy::class)->terms()]);
     }
 
     private function prices(RentalUnit $u): array

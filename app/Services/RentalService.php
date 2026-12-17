@@ -23,7 +23,12 @@ use Illuminate\Validation\ValidationException;
  */
 class RentalService
 {
-    public function __construct(private JournalService $journals, private LoyaltyPointService $points) {}
+    public function __construct(
+        private JournalService $journals,
+        private LoyaltyPointService $points,
+        private RentalPolicy $policy,
+        private RentalOperationsService $operations,
+    ) {}
 
     public function nextNumber(?Carbon $date = null): string
     {
@@ -45,9 +50,9 @@ class RentalService
     public function lateFee(Rental $rental, $returnedAt): array
     {
         $minutes = (int) max(0, $rental->due_at->diffInMinutes(Carbon::parse($returnedAt), false));
-        $grace = (int) config('erp.late_fee.grace_minutes', 0);
+        $grace = $this->policy->lateGraceMinutes();
         $hours = $minutes > $grace ? (int) ceil($minutes / 60) : 0;
-        $round = max(1, (int) config('erp.late_fee.round_to', 1000));
+        $round = $this->policy->lateRoundTo();
         $fee = $hours ? ceil($hours * $this->hourlyLateRate($rental) / $round) * $round : 0;
 
         return ['minutes' => $minutes, 'hours' => $hours, 'fee' => (float) $fee];
@@ -78,6 +83,12 @@ class RentalService
         if ($conflicts->isNotEmpty() && empty($data['ignore_conflict'])) {
             $msg = $conflicts->map(fn ($c) => $c->unit->name.' (sudah dipesan '.$c->rental->number.' - '.$c->rental->customer->name.')')->implode(', ');
             throw ValidationException::withMessages(['items' => 'Jadwal bentrok: '.$msg]);
+        }
+        // Blokir jadwal tidak bisa dilewati dengan "abaikan bentrok": hapus blokirnya dulu bila memang boleh disewa.
+        $blocks = $this->operations->blocksFor(array_column($items, 'rental_unit_id'), $data['pickup_at'], $data['due_at']);
+        if ($blocks->isNotEmpty()) {
+            $msg = $blocks->map(fn ($b) => $b->unit->name.' (diblokir '.$b->starts_at->format('d/m H:i').'–'.$b->ends_at->format('d/m H:i').': '.$b->reason.')')->implode(', ');
+            throw ValidationException::withMessages(['items' => 'Unit sedang diblokir: '.$msg]);
         }
 
         return DB::transaction(function () use ($data, $items, $rental) {

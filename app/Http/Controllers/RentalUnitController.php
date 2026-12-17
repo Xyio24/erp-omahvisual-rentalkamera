@@ -9,9 +9,8 @@ use App\Models\EquipmentType;
 use App\Models\Investor;
 use App\Models\RentalUnit;
 use App\Models\UnitLog;
-use App\Services\JournalService;
+use App\Services\RentalOperationsService;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
 
 class RentalUnitController extends Controller
 {
@@ -99,27 +98,14 @@ class RentalUnitController extends Controller
     }
 
     /** Log PIC: cek, maintenance (biaya dijurnal), rusak, hilang, perbaikan selesai. */
-    public function addLog(Request $request, RentalUnit $unit, JournalService $journals)
+    public function addLog(Request $request, RentalUnit $unit, RentalOperationsService $operations)
     {
         $v = $request->validate([
             'date' => 'required|date', 'type' => 'required|in:'.implode(',', array_keys(UnitLog::TYPES)),
             'cost' => 'nullable|numeric|min:0', 'payment_account_id' => 'required_with:cost|nullable|exists:accounts,id',
             'notes' => 'nullable|string',
         ]);
-        DB::transaction(function () use ($v, $unit, $journals) {
-            $log = $unit->logs()->create($v + ['user_id' => auth()->id()]);
-            if ((float) ($v['cost'] ?? 0) > 0) {
-                $j = $journals->post($v['date'], "Biaya maintenance {$unit->name}".($v['notes'] ? " - {$v['notes']}" : ''), [
-                    ['account' => 'maintenance_expense', 'debit' => (float) $v['cost']],
-                    ['account' => (int) $v['payment_account_id'], 'credit' => (float) $v['cost']],
-                ], 'unit_maintenance', $log);
-                $log->update(['journal_id' => $j->id]);
-            }
-            $status = ['maintenance' => 'maintenance', 'rusak' => 'rusak', 'hilang' => 'hilang', 'perbaikan_selesai' => 'tersedia'][$v['type']] ?? null;
-            if ($status && $unit->status !== 'disewa') {
-                $unit->update(['status' => $status]);
-            }
-        });
+        $operations->recordUnitLog($unit, $v);
         $msg = 'Log dicatat.';
         if ($v['type'] === 'hilang' && $unit->asset_id) {
             $msg .= ' Unit ini terhubung ke aset — minta akuntan mencatat pelepasan aset (status Hilang) di menu Daftar Aset.';

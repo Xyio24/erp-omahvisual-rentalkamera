@@ -23,6 +23,9 @@
             ['Customer', 'customers.index', 'customers.*', ['kasir', 'akuntan', 'marketing']],
             ['Pengingat & Follow-up', 'reminders.index', 'reminders.*', ['kasir', 'akuntan', 'marketing']],
             ['Unit Rental', 'units.index', 'units.*', ['kasir', 'pic', 'akuntan']],
+            ['Blokir Jadwal', 'unit-blocks.index', 'unit-blocks.*', ['kasir', 'pic', 'akuntan']],
+            ['Servis Alat', 'unit-repairs.index', 'unit-repairs.*', ['pic', 'gudang', 'akuntan']],
+            ['Stock Opname', 'stocktakes.index', 'stocktakes.*', ['pic', 'gudang', 'akuntan']],
         ]],
         ['Marketing', [
             ['Dashboard Marketing', 'marketing.dashboard', 'marketing.dashboard', ['marketing']],
@@ -70,6 +73,7 @@
             ['Daftar Akun', 'accounts.index', 'accounts.*', ['akuntan']],
             ['Data Master', 'master.index', 'master.*', ['akuntan']],
             ['Impor Data', 'import.index', 'import.*', ['akuntan']],
+            ['Kebijakan Transaksi', 'rental-policy.edit', 'rental-policy.*', ['owner']],
             ['Pengguna', 'users.index', 'users.*', ['owner']],
         ]],
     ];
