@@ -208,6 +208,9 @@ Route::middleware('auth')->group(function () {
         Route::post('import/customers', [ImportController::class, 'customers'])->name('import.customers');
     });
 
+    // Monitoring Tim (KPI CS & Gudang), serah-terima barang, log prospek, konfirmasi booking
+    require __DIR__.'/team-kpi.php';
+
     Route::middleware('role:owner')->group(function () {
         Route::resource('users', UserController::class)->except(['show', 'destroy']);
     });

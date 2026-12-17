@@ -40,11 +40,18 @@ class User extends Authenticatable
         'pic' => 'PIC Inventaris',
         'ga' => 'General Affairs (GA)',
         'marketing' => 'Marketing',
+        'super_admin' => 'Super Admin (Monitoring Tim)',
+        'cs' => 'CS / Frontline',
+        'gudang' => 'Gudang (keluar-masuk barang)',
     ];
+
+    /** Peran yang mewarisi hak akses peran lain. CS frontline = hak akses Kasir. */
+    public const ROLE_INHERITS = ['cs' => ['kasir']];
 
     public function hasRole(string ...$roles): bool
     {
-        return $this->role === 'owner' || in_array($this->role, $roles, true);
+        return $this->role === 'owner' || in_array($this->role, $roles, true)
+            || array_intersect(self::ROLE_INHERITS[$this->role] ?? [], $roles) !== [];
     }
 
     public function getRoleLabelAttribute(): string

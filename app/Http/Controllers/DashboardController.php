@@ -19,6 +19,12 @@ class DashboardController extends Controller
         if ($user->role === 'marketing') {
             return redirect()->route('marketing.dashboard');
         }
+        if ($user->role === 'super_admin') {
+            return redirect()->route('team-kpi.index');
+        }
+        if ($user->role === 'gudang') {
+            return redirect()->route('handovers.index');
+        }
         $monthStart = now()->startOfMonth()->toDateString();
         $today = now()->toDateString();
 

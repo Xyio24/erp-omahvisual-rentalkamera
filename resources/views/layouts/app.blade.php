@@ -13,9 +13,12 @@
     $nav = [
         ['Utama', [
             ['Dashboard', 'dashboard', 'dashboard', null],
+            ['Monitoring Tim', 'team-kpi.index', 'team-kpi.*', ['super_admin']],
         ]],
         ['Rental & Kasir', [
             ['Invoice Sewa', 'rentals.index', 'rentals.*', ['kasir', 'akuntan']],
+            ['Log Prospek', 'leads.index', 'leads.*', ['kasir']],
+            ['Serah-Terima Barang', 'handovers.index', 'handovers.*', ['gudang', 'pic']],
             ['Kalender Rental', 'rental-calendar', 'rental-calendar', ['kasir', 'akuntan']],
             ['Customer', 'customers.index', 'customers.*', ['kasir', 'akuntan', 'marketing']],
             ['Pengingat & Follow-up', 'reminders.index', 'reminders.*', ['kasir', 'akuntan', 'marketing']],
