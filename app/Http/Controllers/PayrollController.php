@@ -26,7 +26,7 @@ class PayrollController extends Controller
         $period = Period::findOrFail($request->validate(['period_id' => 'required|exists:periods,id'])['period_id']);
         $payroll = $this->service->createDraft($period);
 
-        return redirect()->route('payrolls.show', $payroll)->with('success', 'Draft gaji dibuat dari data karyawan aktif. Periksa lalu posting.');
+        return redirect()->route('payrolls.show', $payroll)->with('success', 'Draft gaji dibuat dari data karyawan aktif. Potongan lain berisi usulan dari absensi, ubah bila perlu. Periksa lalu posting.');
     }
 
     public function show(Payroll $payroll)

@@ -221,6 +221,9 @@ Route::middleware('auth')->group(function () {
     // Admin katalog online & verifikasi pembayaran booking online
     require __DIR__.'/online-booking.php';
 
+    // Shift & tim: absensi, jadwal shift, serah terima shift, tugas & checklist
+    require __DIR__.'/team-shift.php';
+
     Route::middleware('role:owner')->group(function () {
         Route::resource('users', UserController::class)->except(['show', 'destroy']);
     });

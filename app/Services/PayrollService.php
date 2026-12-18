@@ -18,7 +18,7 @@ use Illuminate\Validation\ValidationException;
  */
 class PayrollService
 {
-    public function __construct(private JournalService $journals) {}
+    public function __construct(private JournalService $journals, private AttendanceService $attendance) {}
 
     public function recordAdvance(Employee $employee, float $amount, int $accountId, string $date, ?string $notes = null): EmployeeAdvance
     {
@@ -57,12 +57,20 @@ class PayrollService
             throw ValidationException::withMessages(['period_id' => "Gaji periode {$period->name} sudah dibuat."]);
         }
 
-        return DB::transaction(function () use ($period) {
+        $recap = $this->attendance->recap($period->start_date, $period->end_date)->keyBy(fn (array $row) => $row['employee']->id);
+
+        return DB::transaction(function () use ($period, $recap) {
             $payroll = Payroll::create(['period_id' => $period->id]);
             foreach (Employee::where('is_active', true)->orderBy('name')->get() as $e) {
+                $gross = (float) $e->base_salary + (float) $e->allowance;
+                $advance = min($e->outstandingAdvance(), $gross);
+                $row = $recap->get($e->id);
+                $attendanceDeduction = $row ? min($row['deduction'], $gross - $advance) : 0;
                 $payroll->items()->create([
                     'employee_id' => $e->id, 'base_salary' => $e->base_salary, 'allowance' => $e->allowance,
-                    'advance_deduction' => min($e->outstandingAdvance(), (float) $e->base_salary + (float) $e->allowance),
+                    'advance_deduction' => $advance,
+                    'other_deduction' => $attendanceDeduction,
+                    'notes' => $attendanceDeduction > 0 ? "Usulan potongan absensi: {$row['telat']}x telat, {$row['alpa']}x tidak hadir" : null,
                 ]);
             }
 

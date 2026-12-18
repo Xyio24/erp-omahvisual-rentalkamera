@@ -5,8 +5,11 @@ namespace App\Http\Controllers;
 use App\Models\Account;
 use App\Models\Employee;
 use App\Models\EmployeeAdvance;
+use App\Models\User;
 use App\Services\PayrollService;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 
 class EmployeeController extends Controller
 {
@@ -21,12 +24,12 @@ class EmployeeController extends Controller
 
     public function create()
     {
-        return view('employees.form', ['title' => 'Karyawan Baru', 'employee' => new Employee]);
+        return view('employees.form', ['title' => 'Karyawan Baru', 'employee' => new Employee, 'users' => $this->linkableUsers(new Employee)]);
     }
 
     public function store(Request $request)
     {
-        $employee = Employee::create($this->validated($request));
+        $employee = Employee::create($this->validated($request, new Employee));
 
         return redirect()->route('employees.show', $employee)->with('success', 'Karyawan disimpan.');
     }
@@ -43,12 +46,12 @@ class EmployeeController extends Controller
 
     public function edit(Employee $employee)
     {
-        return view('employees.form', ['title' => 'Ubah Karyawan', 'employee' => $employee]);
+        return view('employees.form', ['title' => 'Ubah Karyawan', 'employee' => $employee, 'users' => $this->linkableUsers($employee)]);
     }
 
     public function update(Request $request, Employee $employee)
     {
-        $employee->update($this->validated($request));
+        $employee->update($this->validated($request, $employee));
 
         return redirect()->route('employees.show', $employee)->with('success', 'Data karyawan diperbarui.');
     }
@@ -68,9 +71,18 @@ class EmployeeController extends Controller
         return back()->with('success', 'Kasbon dihapus.');
     }
 
-    private function validated(Request $request): array
+    /** Akun login yang belum ditautkan ke karyawan lain. */
+    private function linkableUsers(Employee $employee): Collection
+    {
+        return User::where('is_active', true)
+            ->where(fn ($q) => $q->whereDoesntHave('employee')->when($employee->user_id, fn ($q) => $q->orWhere('id', $employee->user_id)))
+            ->orderBy('name')->get(['id', 'name', 'role']);
+    }
+
+    private function validated(Request $request, Employee $employee): array
     {
         $data = $request->validate([
+            'user_id' => ['nullable', 'exists:users,id', Rule::unique('employees', 'user_id')->ignore($employee->id)],
             'name' => 'required|string|max:255', 'position' => 'nullable|string|max:255',
             'employment_type' => 'required|in:'.implode(',', array_keys(Employee::TYPES)),
             'base_salary' => 'required|numeric|min:0', 'allowance' => 'nullable|numeric|min:0',

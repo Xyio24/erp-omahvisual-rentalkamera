@@ -27,6 +27,13 @@
             ['Servis Alat', 'unit-repairs.index', 'unit-repairs.*', ['pic', 'gudang', 'akuntan']],
             ['Stock Opname', 'stocktakes.index', 'stocktakes.*', ['pic', 'gudang', 'akuntan']],
         ]],
+        ['Tim & Shift', [
+            ['Absensi', 'attendance.index', 'attendance.index', null],
+            ['Rekap Absensi', 'attendance.recap', 'attendance.recap', ['super_admin', 'akuntan']],
+            ['Jadwal Shift', 'shifts.index', 'shifts.*', null],
+            ['Serah Terima Shift', 'shift-handovers.index', 'shift-handovers.*', ['kasir', 'gudang']],
+            ['Tugas & Checklist', 'staff-tasks.index', 'staff-tasks.*', null],
+        ]],
         ['Online', [
             ['Booking Online', 'online-bookings.index', 'online-bookings.*', ['kasir']],
             ['Katalog Online', 'catalog-products.index', 'catalog-products.*', ['kasir', 'marketing']],
