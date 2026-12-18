@@ -13,7 +13,6 @@ use App\Models\RentalUnit;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
-use PhpOffice\PhpSpreadsheet\Cell\Coordinate;
 use PhpOffice\PhpSpreadsheet\IOFactory;
 use PhpOffice\PhpSpreadsheet\Shared\Date as ExcelDate;
 use PhpOffice\PhpSpreadsheet\Worksheet\Worksheet;
@@ -28,6 +27,14 @@ class ImportService
     private const BANK_MAP = ['rekening bca' => '11200', 'kas tunai' => '11100', 'rekening mandiri' => '11210'];
 
     private const UNIT_STATUS = ['normal' => 'tersedia', 'sehat' => 'tersedia', 'rusak' => 'rusak', 'maintanance' => 'maintenance', 'maintenance' => 'maintenance', 'hilang' => 'hilang'];
+
+    /** Awalan kode unit otomatis per kelompok alat (kolom JENIS ALAT di Inventory Rental). */
+    private const CODE_PREFIX = [
+        'KAMERA' => 'KAM', 'LENSA' => 'LNS', 'LIVECAM EQUIPMENT' => 'LCE', 'LIGHTING EQUIPMENT' => 'LGT', 'LIGHTING' => 'LGT',
+        'HANDPHONE' => 'HP', 'BATERAI' => 'BAT', 'TRIPOD' => 'TRP', 'TV' => 'TV', 'KAMERA EQUIPMENT' => 'KME',
+        'GIMBAL EQUIPMENT' => 'GMB', 'AUDIO' => 'AUD', 'ACTION CAMERA' => 'ACT', 'LCD PROYEKTOR' => 'PRJ', 'DRONE' => 'DRN',
+        'LCD MONITOR' => 'MON', 'MEMORY' => 'MEM',
+    ];
 
     private const CONDITION = ['normal' => 'baik', 'baik' => 'baik', 'rusak' => 'rusak', 'maintanance' => 'maintenance', 'maintenance' => 'maintenance'];
 
@@ -189,7 +196,7 @@ class ImportService
     private function importUnits(Worksheet $ws): void
     {
         $created = 0;
-        $investor = null;
+        $investors = [];
         $last = $ws->getHighestDataRow();
         for ($r = 6; $r <= $last; $r++) {
             $name = $this->cell($ws, 'I', $r);
@@ -197,22 +204,36 @@ class ImportService
             if (! $name || Str::upper($name) === 'NAMA UNIT' || Str::upper((string) $code) === 'KODE BARANG') {
                 continue;
             }
-            $owner = Str::upper((string) $this->cell($ws, 'G', $r));
+            // Baris biaya layanan (bukan alat) di daftar harga
+            if (Str::contains(Str::lower($name), 'pendaftaran member')) {
+                $this->log[] = "Baris \"$name\" dilewati (biaya layanan, bukan alat).";
+
+                continue;
+            }
+            // Kepemilikan: INVESTOR -> investor sementara (lengkapi di menu Investor), MVP -> mitra bernama MVP
+            $ownerName = match (Str::upper(trim((string) $this->cell($ws, 'G', $r)))) {
+                'INVESTOR' => 'Investor (lengkapi data)',
+                'MVP' => 'MVP',
+                default => null,
+            };
             $investorId = null;
-            if ($owner === 'INVESTOR') {
-                $investor ??= Investor::firstOrCreate(['name' => 'Investor (lengkapi data)'], ['share_percent' => 50]);
-                $investorId = $investor->id;
+            if ($ownerName) {
+                $investors[$ownerName] ??= Investor::firstOrCreate(['name' => $ownerName], ['share_percent' => 50])->id;
+                $investorId = $investors[$ownerName];
             }
             $num = fn ($v) => is_numeric($v) ? (float) $v : null;
-            $code = $code ?: null;
+            $code = $code ? trim((string) $code) : null;
             if ($code && RentalUnit::where('code', $code)->exists()) {
                 $code = $code.'-'.$r;
             }
+            $group = Str::upper(trim((string) $this->cell($ws, 'C', $r)));
+            $isLens = Str::contains(Str::lower((string) $this->cell($ws, 'E', $r).' '.$name), ['lensa', 'lens', 'mm f']);
+            $code ??= $this->nextUnitCode(self::CODE_PREFIX[$group] ?? ($isLens ? 'LNS' : 'UNT'));
             RentalUnit::create([
                 'code' => $code,
                 'name' => $name,
                 'global_name' => $this->cell($ws, 'J', $r) ?: null,
-                'group_name' => Str::upper((string) $this->cell($ws, 'C', $r)) ?: null,
+                'group_name' => $group ?: null,
                 'equipment_type_id' => $this->typeId($this->cell($ws, 'E', $r)),
                 'brand_id' => $this->brandId($this->cell($ws, 'F', $r)),
                 'completeness' => $this->cell($ws, 'K', $r) ?: null,
@@ -228,7 +249,16 @@ class ImportService
             ]);
             $created++;
         }
-        $this->log[] = "Unit rental: $created diimpor.".($investor ? ' Unit milik investor ditautkan ke "Investor (lengkapi data)" — mohon lengkapi nama investor.' : '');
+        $this->log[] = "Unit rental: $created diimpor.".($investors ? ' Unit milik investor/mitra ditautkan ke: '.implode(', ', array_keys($investors)).' — lengkapi datanya di menu Investor.' : '');
+    }
+
+    /** Kode berurutan per awalan, misalnya KAM-001, yang belum dipakai unit lain. */
+    private function nextUnitCode(string $prefix): string
+    {
+        $n = RentalUnit::where('code', 'like', $prefix.'-%')->pluck('code')
+            ->map(fn (string $code) => (int) Str::after($code, $prefix.'-'))->max() ?? 0;
+
+        return sprintf('%s-%03d', $prefix, $n + 1);
     }
 
     /**
