@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Models\Account;
 use App\Models\Customer;
+use App\Models\Journal;
 use App\Models\Rental;
 use App\Models\RentalItem;
 use App\Models\RentalPayment;
@@ -54,12 +55,15 @@ class KasirImportService
     public function __construct(private JournalService $journals) {}
 
     /** @return list<string> */
-    public function import(string $path, Carbon $cutover): array
+    public function import(string $path, Carbon $cutover, bool $replace = false): array
     {
         $this->cutover = $cutover->copy()->startOfDay();
         $this->openingDate = $this->cutover->copy()->subDay();
+        if ($replace) {
+            $this->removePreviousImport();
+        }
         if (Customer::exists() || Rental::exists()) {
-            throw new \RuntimeException('Database sudah berisi customer atau invoice. Impor kasir hanya untuk database yang masih kosong.');
+            throw new \RuntimeException('Database sudah berisi customer atau invoice. Impor kasir hanya untuk database yang masih kosong (atau pakai --replace untuk mengganti hasil impor sebelumnya).');
         }
 
         $reader = IOFactory::createReaderForFile($path);
@@ -74,6 +78,33 @@ class KasirImportService
         });
 
         return $this->log;
+    }
+
+    /**
+     * Hapus hasil impor kasir sebelumnya (preview) beserta jurnalnya. Ditolak bila sudah ada invoice
+     * yang dibuat langsung di ERP atau customer yang sudah punya akun member.
+     */
+    private function removePreviousImport(): void
+    {
+        $native = Rental::where(fn ($q) => $q->whereNull('notes')->orWhere('notes', 'not like', 'Impor kasir lama%'))->count();
+        if ($native > 0) {
+            throw new \RuntimeException("Ada $native invoice yang dibuat langsung di ERP. Hasil impor tidak bisa diganti otomatis.");
+        }
+        if (Customer::whereNotNull('password')->exists()) {
+            throw new \RuntimeException('Sudah ada customer yang punya akun member. Hasil impor tidak bisa diganti otomatis.');
+        }
+        DB::transaction(function () {
+            $rentalIds = Rental::pluck('id');
+            $paymentIds = RentalPayment::pluck('id');
+            Journal::where(fn ($q) => $q->where('sourceable_type', Rental::class)->whereIn('sourceable_id', $rentalIds))
+                ->orWhere(fn ($q) => $q->where('sourceable_type', RentalPayment::class)->whereIn('sourceable_id', $paymentIds))
+                ->delete();
+            RentalUnit::whereIn('id', RentalItem::whereIn('rental_id', $rentalIds)->pluck('rental_unit_id'))->where('status', 'disewa')->update(['status' => 'tersedia']);
+            Rental::query()->delete();
+            Customer::query()->delete();
+            RentalUnit::where('code', 'like', 'ARS-%')->where('is_active', false)->delete();
+        });
+        $this->log[] = 'Hasil impor kasir sebelumnya dihapus.';
     }
 
     private function val(Worksheet $ws, string $col, int $row): mixed
