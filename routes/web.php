@@ -10,7 +10,6 @@ use App\Http\Controllers\DepreciationController;
 use App\Http\Controllers\EmployeeController;
 use App\Http\Controllers\ExpenseController;
 use App\Http\Controllers\GaRequestController;
-use App\Http\Controllers\ImportController;
 use App\Http\Controllers\InvestorController;
 use App\Http\Controllers\JournalController;
 use App\Http\Controllers\Marketing as Mkt;
@@ -203,13 +202,10 @@ Route::middleware('auth')->group(function () {
         Route::post('settlements/{settlement}/pay', [InvestorController::class, 'pay'])->name('settlements.pay');
         Route::delete('settlements/{settlement}', [InvestorController::class, 'cancelSettlement'])->name('settlements.destroy');
 
-        // ===== Master & impor =====
+        // ===== Master =====
         Route::get('master', [MasterController::class, 'index'])->name('master.index');
         Route::post('master/{type}', [MasterController::class, 'store'])->name('master.store');
         Route::put('master/category/{category}', [MasterController::class, 'updateCategory'])->name('master.category.update');
-        Route::get('import', [ImportController::class, 'index'])->name('import.index');
-        Route::post('import/workbook', [ImportController::class, 'workbook'])->name('import.workbook');
-        Route::post('import/customers', [ImportController::class, 'customers'])->name('import.customers');
     });
 
     // Monitoring Tim (KPI CS & Gudang), serah-terima barang, log prospek, konfirmasi booking

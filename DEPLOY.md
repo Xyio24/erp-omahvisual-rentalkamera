@@ -236,7 +236,7 @@ php artisan up
 
 ## Impor data spreadsheet
 
-Login sebagai owner, buka menu **Impor Data**, lalu unggah file `.xlsx` yang diunduh dari Google Sheets. File spreadsheet **jangan** disimpan di folder repository, karena repo ini public.
+Tidak ada menu impor di aplikasi. Data dari spreadsheet lama diimpor oleh admin teknis: file diunggah sementara ke server di luar folder aplikasi (misalnya `/root/impor`), dijalankan lewat perintah artisan, lalu file dihapus. File spreadsheet **jangan** disimpan di folder repository, karena repo ini public.
 
 ## Data yang tidak boleh masuk GitHub
 

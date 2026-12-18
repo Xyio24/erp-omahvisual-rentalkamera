@@ -13,10 +13,10 @@ use App\Models\RentalUnit;
 use App\Models\User;
 use App\Services\AssetService;
 use App\Services\ExpenseService;
-use App\Services\PayrollService;
 use App\Services\InvestorService;
 use App\Services\LedgerService;
 use App\Services\OpeningBalanceService;
+use App\Services\PayrollService;
 use App\Services\PeriodService;
 use App\Services\RentalService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -202,7 +202,7 @@ class AccountingFlowTest extends TestCase
         foreach (['dashboard', 'rentals.index', 'rentals.create', 'customers.index', 'customers.create', 'units.index', 'units.create',
             'assets.index', 'assets.create', 'depreciation.index', 'journals.index', 'journals.create', 'reports.ledger', 'reports.trial',
             'reports.income', 'reports.balance', 'reports.rental', 'periods.index', 'opening.edit', 'accounts.index', 'accounts.create',
-            'master.index', 'import.index', 'users.index', 'users.create', 'investors.index', 'investors.create',
+            'master.index', 'users.index', 'users.create', 'investors.index', 'investors.create',
             'expenses.index', 'expenses.create', 'employees.index', 'employees.create', 'payrolls.index'] as $route) {
             $this->get(route($route))->assertOk();
         }

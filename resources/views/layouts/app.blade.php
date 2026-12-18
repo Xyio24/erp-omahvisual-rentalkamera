@@ -88,7 +88,6 @@
             ['Saldo Awal', 'opening.edit', 'opening.*', ['akuntan']],
             ['Daftar Akun', 'accounts.index', 'accounts.*', ['akuntan']],
             ['Data Master', 'master.index', 'master.*', ['akuntan']],
-            ['Impor Data', 'import.index', 'import.*', ['akuntan']],
             ['Kebijakan Transaksi', 'rental-policy.edit', 'rental-policy.*', ['owner']],
             ['Template Pesan WA', 'message-templates.edit', 'message-templates.*', ['owner']],
             ['Pengguna', 'users.index', 'users.*', ['owner']],
