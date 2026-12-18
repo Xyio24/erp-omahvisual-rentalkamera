@@ -209,6 +209,15 @@ Tambahkan (backup jam 02:00, simpan 30 hari):
 
 Salin file backup secara berkala ke tempat lain (Google Drive, komputer kantor). Backup yang hanya ada di server yang sama tidak menolong bila servernya rusak.
 
+## 11. Scheduler Laravel
+
+Booking online yang belum dibayar sampai batas waktunya dibatalkan otomatis oleh scheduler. Jalankan tiap menit sebagai `www-data`:
+
+```sh
+echo '* * * * * www-data cd /var/www/erp-omahvisual-rentalkamera && php artisan schedule:run >> /dev/null 2>&1' > /etc/cron.d/omahvisual-scheduler
+chmod 644 /etc/cron.d/omahvisual-scheduler
+```
+
 ---
 
 ## Update aplikasi (setiap ada perubahan di GitHub)
@@ -254,6 +263,7 @@ Sebelum `git push` dari komputer lokal, cek dulu dengan `git status` bahwa tidak
 | Domain | `https://rentalkamera.omahvisual.com` (DNS lewat Cloudflare) |
 | HTTPS | Ditangani Nginx Proxy Manager; server aplikasi hanya HTTP port 80 |
 | Backup | `/etc/cron.d/omahvisual-backup` → `/var/backups/omahvisual` jam 02:00, simpan 30 hari |
+| Scheduler | `/etc/cron.d/omahvisual-scheduler` → `php artisan schedule:run` tiap menit sebagai www-data |
 | Firewall | `ufw`: SSH terbuka, port 80 hanya dari jaringan internal |
 
 Perbedaan dari panduan di atas: **lewati langkah 9 (Certbot)**. Di server aplikasi `APP_URL=https://rentalkamera.omahvisual.com` dan `SESSION_SECURE_COOKIE=true`, sehingga semua link memakai https dan login hanya bekerja lewat domain (bukan lewat `http://10.5.5.34`).
