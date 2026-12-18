@@ -14,14 +14,14 @@ class Rental extends Model
 
     protected $fillable = [
         'number', 'customer_id', 'pickup_at', 'due_at', 'picked_up_at', 'returned_at', 'status', 'has_issue',
-        'subtotal', 'discount', 'promo_id', 'promo_discount', 'points_redeemed', 'points_discount', 'late_fee', 'damage_fee', 'total', 'paid', 'guarantee', 'notes', 'user_id', 'confirmed_by', 'confirmed_at', 'source', 'payment_due_at',
+        'subtotal', 'discount', 'promo_id', 'promo_discount', 'points_redeemed', 'points_discount', 'late_fee', 'damage_fee', 'total', 'paid', 'guarantee', 'guarantee_returned_at', 'notes', 'user_id', 'confirmed_by', 'confirmed_at', 'source', 'payment_due_at',
         'revenue_journal_id',
     ];
 
     protected function casts(): array
     {
         return [
-            'confirmed_at' => 'datetime', 'payment_due_at' => 'datetime', 'pickup_at' => 'datetime', 'due_at' => 'datetime', 'picked_up_at' => 'datetime', 'returned_at' => 'datetime',
+            'confirmed_at' => 'datetime', 'payment_due_at' => 'datetime', 'guarantee_returned_at' => 'datetime', 'pickup_at' => 'datetime', 'due_at' => 'datetime', 'picked_up_at' => 'datetime', 'returned_at' => 'datetime',
             'has_issue' => 'boolean', 'subtotal' => 'decimal:2', 'discount' => 'decimal:2', 'late_fee' => 'decimal:2',
             'damage_fee' => 'decimal:2', 'total' => 'decimal:2', 'paid' => 'decimal:2',
         ];
@@ -45,6 +45,18 @@ class Rental extends Model
     public function paymentProofs(): HasMany
     {
         return $this->hasMany(PaymentProof::class);
+    }
+
+    /** Riwayat komunikasi / follow-up untuk invoice ini. */
+    public function interactions(): HasMany
+    {
+        return $this->hasMany(CustomerInteraction::class);
+    }
+
+    /** Jaminan sudah diserahkan customer (alat sudah diambil) dan belum dikembalikan toko. */
+    public function isGuaranteeHeld(): bool
+    {
+        return filled($this->guarantee) && $this->guarantee_returned_at === null && in_array($this->status, ['disewa', 'selesai'], true);
     }
 
     public function isOnline(): bool

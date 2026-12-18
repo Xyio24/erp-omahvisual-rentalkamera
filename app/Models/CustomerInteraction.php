@@ -15,16 +15,21 @@ class CustomerInteraction extends Model
         'keluhan' => 'Keluhan', 'lainnya' => 'Lainnya',
     ];
 
-    protected $fillable = ['customer_id', 'user_id', 'channel', 'purpose', 'note', 'interacted_at'];
+    protected $fillable = ['customer_id', 'rental_id', 'user_id', 'channel', 'purpose', 'note', 'promised_at', 'interacted_at'];
 
     protected function casts(): array
     {
-        return ['interacted_at' => 'datetime'];
+        return ['interacted_at' => 'datetime', 'promised_at' => 'date'];
     }
 
     public function customer(): BelongsTo
     {
         return $this->belongsTo(Customer::class);
+    }
+
+    public function rental(): BelongsTo
+    {
+        return $this->belongsTo(Rental::class);
     }
 
     public function user(): BelongsTo

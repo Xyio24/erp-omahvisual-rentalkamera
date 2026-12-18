@@ -224,6 +224,9 @@ Route::middleware('auth')->group(function () {
     // Shift & tim: absensi, jadwal shift, serah terima shift, tugas & checklist
     require __DIR__.'/team-shift.php';
 
+    // Keuangan & komunikasi: piutang, tanggungan, mutasi rekening, WhatsApp & riwayat komunikasi
+    require __DIR__.'/finance-communication.php';
+
     Route::middleware('role:owner')->group(function () {
         Route::resource('users', UserController::class)->except(['show', 'destroy']);
     });

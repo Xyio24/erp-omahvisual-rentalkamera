@@ -254,6 +254,10 @@ class RentalService
                 ], 'rental', $rental);
             }
             $this->recalc($rental);
+            // Jaminan dikembalikan saat alat kembali bila sudah lunas; bila masih ada tanggungan, jaminan ditahan.
+            if ($rental->balance() <= 0 && filled($rental->guarantee)) {
+                $rental->update(['guarantee_returned_at' => $at]);
+            }
             $this->points->earn($rental);
 
             return $rental;

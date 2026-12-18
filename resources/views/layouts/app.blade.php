@@ -22,6 +22,7 @@
             ['Kalender Rental', 'rental-calendar', 'rental-calendar', ['kasir', 'akuntan']],
             ['Customer', 'customers.index', 'customers.*', ['kasir', 'akuntan', 'marketing']],
             ['Pengingat & Follow-up', 'reminders.index', 'reminders.*', ['kasir', 'akuntan', 'marketing']],
+            ['Riwayat Komunikasi', 'communications.index', 'communications.*', ['kasir', 'akuntan', 'marketing']],
             ['Unit Rental', 'units.index', 'units.*', ['kasir', 'pic', 'akuntan']],
             ['Blokir Jadwal', 'unit-blocks.index', 'unit-blocks.*', ['kasir', 'pic', 'akuntan']],
             ['Servis Alat', 'unit-repairs.index', 'unit-repairs.*', ['pic', 'gudang', 'akuntan']],
@@ -65,6 +66,10 @@
             ['Kendaraan', 'vehicles.index', 'vehicles.*', ['ga']],
         ]],
         ['Keuangan', [
+            ['Piutang & Follow-up', 'receivables.index', 'receivables.index', ['kasir', 'akuntan']],
+            ['Saldo Piutang Akhir Bulan', 'receivables.monthly', 'receivables.monthly', ['akuntan']],
+            ['Tanggungan Customer', 'customer-obligations.index', 'customer-obligations.*', ['kasir', 'akuntan']],
+            ['Mutasi Rekening', 'bank-statements.index', 'bank-statements.*', ['akuntan']],
             ['Pengeluaran', 'expenses.index', 'expenses.*', ['akuntan']],
             ['Penggajian', 'payrolls.index', 'payrolls.*', ['akuntan']],
             ['Karyawan', 'employees.index', 'employees.*', ['akuntan']],
@@ -85,6 +90,7 @@
             ['Data Master', 'master.index', 'master.*', ['akuntan']],
             ['Impor Data', 'import.index', 'import.*', ['akuntan']],
             ['Kebijakan Transaksi', 'rental-policy.edit', 'rental-policy.*', ['owner']],
+            ['Template Pesan WA', 'message-templates.edit', 'message-templates.*', ['owner']],
             ['Pengguna', 'users.index', 'users.*', ['owner']],
         ]],
     ];

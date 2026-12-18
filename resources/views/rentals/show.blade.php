@@ -38,11 +38,21 @@
 <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
     <div class="lg:col-span-2 space-y-4">
         <div class="card card-body grid grid-cols-2 md:grid-cols-4 gap-4 text-sm">
-            <div><div class="label">Customer</div><a href="{{ route('customers.show', $rental->customer) }}" class="font-medium text-brand-600">{{ $rental->customer->name }}</a><div class="text-slate-500">{{ $rental->customer->phone }}</div></div>
+            <div><div class="label">Customer</div><a href="{{ route('customers.show', $rental->customer) }}" class="font-medium text-brand-600">{{ $rental->customer->name }}</a><div class="text-slate-500">{{ $rental->customer->phone }}</div>
+                <div class="mt-1">@include('communications._wa-form', ['customer' => $rental->customer, 'rental' => $rental, 'template' => match ($rental->status) { 'booking' => 'konfirmasi_booking', 'disewa' => 'pengingat_kembali', default => $rental->balance() > 0 ? 'tagihan' : 'terima_kasih' }])</div></div>
             <div><div class="label">Ambil</div>{{ $rental->pickup_at->format('d/m/Y H:i') }}@if ($rental->picked_up_at)<div class="text-xs text-slate-500">Diambil {{ $rental->picked_up_at->format('d/m H:i') }}</div>@endif</div>
             <div><div class="label">Kembali</div>{{ $rental->due_at->format('d/m/Y H:i') }}@if ($rental->returned_at)<div class="text-xs text-slate-500">Dikembalikan {{ $rental->returned_at->format('d/m H:i') }}</div>@endif</div>
             <div><div class="label">Status</div>@include('rentals.status', ['r' => $rental])</div>
-            <div><div class="label">Jaminan</div>{{ $rental->guarantee ?: '-' }}</div>
+            <div><div class="label">Jaminan</div>{{ $rental->guarantee ?: '-' }}
+                @if ($rental->isGuaranteeHeld())
+                    <div class="text-xs text-amber-700">Masih dipegang toko</div>
+                    @if ($rental->status === 'selesai')
+                        <form method="POST" action="{{ route('customer-obligations.return-guarantee', $rental) }}" onsubmit="return confirm('{{ $rental->balance() > 0 ? 'Masih ada sisa tagihan. ' : '' }}Catat jaminan sudah dikembalikan?')">@csrf<button class="text-xs text-brand-600 underline">Tandai dikembalikan</button></form>
+                    @endif
+                @elseif ($rental->guarantee_returned_at)
+                    <div class="text-xs text-slate-500">Dikembalikan {{ $rental->guarantee_returned_at->format('d/m H:i') }}</div>
+                @endif
+            </div>
             <div><div class="label">Kasir</div>{{ $rental->user?->name ?? '-' }}</div>
             <div class="col-span-2"><div class="label">Catatan</div>{{ $rental->notes ?: '-' }}</div>
         </div>
