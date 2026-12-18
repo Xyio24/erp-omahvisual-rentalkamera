@@ -236,7 +236,7 @@ php artisan up
 
 ## Impor data spreadsheet
 
-Tidak ada menu impor di aplikasi. Data dari spreadsheet lama diimpor oleh admin teknis: file diunggah sementara ke server di luar folder aplikasi (misalnya `/root/impor`), dijalankan lewat perintah artisan, lalu file dihapus. File spreadsheet **jangan** disimpan di folder repository, karena repo ini public.
+Tidak ada menu impor di aplikasi. Data dari spreadsheet lama diimpor oleh admin teknis: file diunggah sementara ke folder `mktemp -d` milik `www-data` (chmod 700) di luar folder aplikasi, dijalankan dengan `sudo -u www-data php artisan erp:import <file>`, lalu folder sementara dihapus. File spreadsheet **jangan** disimpan di folder repository, karena repo ini public.
 
 ## Data yang tidak boleh masuk GitHub
 
